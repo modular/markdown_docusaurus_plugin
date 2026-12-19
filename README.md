@@ -457,6 +457,27 @@ doesn't apply to the ask bar; to change how it combines the URL and
 question, pass the component an `askPrompt` template with `{url}` and
 `{question}` placeholders (default: `'{url}\n\n{question}'`).
 
+#### Analytics callbacks
+
+Rendered yourself, the ask bar reports use through two callbacks, so you can
+send analytics events without reading its class names or DOM:
+
+```tsx
+<MarkdownAskBar
+  onAsk={({ provider, question, href, trigger }) => {
+    // provider: 'claude' | 'chatgpt' | …; question: what was sent (typed
+    // text, or aiQuestion); trigger: 'click' | 'auxclick' | 'enter'
+  }}
+  onCopy={({ success, error }) => {
+    // after "Copy page" succeeds or fails
+  }}
+/>
+```
+
+`onAsk` isn't called before hydration (the links have no URL yet), and
+opening a link from the context menu isn't reported. Pass stable functions
+(module-level or memoized): `onCopy` is a dependency of the copy handler.
+
 ### Render the widget yourself
 
 Instead of letting the plugin inject the widget with `containerSelector`, you

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`onAsk`** and **`onCopy`** callbacks on **`MarkdownAskBar`**, for analytics without depending on its class names or DOM. **`onAsk({ provider, question, href, trigger })`** runs when the reader opens an assistant (click, middle-click, or Enter in the text box); **`onCopy({ success, error? })`** runs when a "Copy page" attempt finishes. **`useMarkdownCopy`** takes the same **`onCopy`** as a third-argument option.
 - **`MarkdownAskBar`**, a third widget (**`widgetType: 'ask'`**, or render it yourself): a text box for the reader's question, an "Ask ChatGPT" / "Ask Claude" / … button per **`aiProviders`** entry, and a "Copy page" button after a separator. Each button opens the assistant with the page URL followed by the question; Enter in the box opens the first one. It renders on the server, so a page doesn't shift when it hydrates. Rendered directly, it takes **`icons`** (`'none'`, `'providers'` or `'all'`), **`actions`**, **`askPrompt`**, label props, and children for extra links after the copy button. Default styles ship in **`css/markdown-ask-bar.css`**; pass **`unstyled`** to skip them.
 - **`aiQuestion`** option (default "Summarize this page."): the question the ask bar sends when the box is empty, and its placeholder. Validated at build time and exposed in global data.
 - Providers have an **`askLabel`** for the ask bar's buttons. Built-ins use "Ask ChatGPT", "Ask Claude", and so on; custom entries may set one and otherwise use **`label`**.
