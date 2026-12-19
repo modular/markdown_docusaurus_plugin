@@ -70,7 +70,11 @@ export default function useMarkdownCopy(
 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      onCopy?.({ success: true });
+      try {
+        onCopy?.({ success: true });
+      } catch (callbackError) {
+        console.error('Failed to report markdown copy:', callbackError);
+      }
     } catch (err) {
       setError(err);
       console.error('Failed to copy markdown:', err);
