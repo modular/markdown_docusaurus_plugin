@@ -79,7 +79,11 @@ export default function useMarkdownCopy(
       setError(err);
       console.error('Failed to copy markdown:', err);
       setTimeout(() => setError(null), 4000);
-      onCopy?.({ success: false, error: err });
+      try {
+        onCopy?.({ success: false, error: err });
+      } catch (callbackError) {
+        console.error('Failed to report markdown copy:', callbackError);
+      }
     } finally {
       setLoading(false);
     }
