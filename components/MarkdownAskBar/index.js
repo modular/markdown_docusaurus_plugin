@@ -58,6 +58,17 @@ import {
  * @param {string} props.className - Extra classes for the root element
  * @param {boolean} props.unstyled - Skip the plugin's default styles so the
  *   site's CSS has full control (default: false)
+ * @param {(event: {provider: string, question: string, href: string,
+ *   trigger: 'click'|'auxclick'|'enter'}) => void} props.onAsk - Called when
+ *   the reader opens an assistant: a click or middle-click on an "Ask" link,
+ *   or Enter in the text box (which opens the first provider). `provider` is
+ *   the provider id (e.g. 'claude'); `question` is what was sent (the typed
+ *   text, or `aiQuestion` when the box is empty). Not called before
+ *   hydration, when the links have no href. "Open link" from the context menu
+ *   isn't reported.
+ * @param {(event: {success: boolean, error?: Error}) => void} props.onCopy -
+ *   Called when a "Copy page" attempt finishes. Pass stable functions for
+ *   both callbacks (`onCopy` is a dependency of the copy handler).
  */
 export default function MarkdownAskBar({
   docsPath = '/docs/',
@@ -75,6 +86,8 @@ export default function MarkdownAskBar({
   buttonClassName = 'button button--secondary button--sm',
   className = '',
   unstyled = false,
+  onAsk,
+  onCopy,
 }) {
   const [question, setQuestion] = useState('');
   // False on the server and in the first browser render, so both produce the
@@ -82,7 +95,7 @@ export default function MarkdownAskBar({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { copied, loading, error, markdownUrl, copyMarkdown } =
-    useMarkdownCopy(docsPath, supportDirectoryIndex);
+    useMarkdownCopy(docsPath, supportDirectoryIndex, { onCopy });
 
   // A question is about one page: clear it when the reader moves to another
   // (the component can stay mounted across client-side navigation).
@@ -93,12 +106,14 @@ export default function MarkdownAskBar({
     return null;
   }
 
+  const effectiveQuestion = question.trim() || aiQuestion;
+
   // Absolute URLs, since the assistant fetches them from outside the site.
   // Before mounting, the links have no URL yet (href undefined).
   const aiLinks = buildAiLinks({
     aiProviders,
     aiPrompt: askPrompt,
-    question: question.trim() || aiQuestion,
+    question: effectiveQuestion,
     ...(mounted
       ? resolveContextUrls({
           origin: window.location.origin,
@@ -108,12 +123,19 @@ export default function MarkdownAskBar({
       : { pageUrl: '', markdownUrl: '' }),
   }).map((link) => (mounted ? link : { ...link, href: undefined }));
 
+  const reportAsk = (link, trigger) => {
+    if (link.href) {
+      onAsk?.({ provider: link.id, question: effectiveQuestion, href: link.href, trigger });
+    }
+  };
+
   // Enter opens the first assistant. window.open runs inside the key press,
   // so popup blockers allow it. Skip Enter that confirms an IME composition.
   const handleInputKeyDown = (event) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || !aiLinks[0]?.href) return;
     event.preventDefault();
     window.open(aiLinks[0].href, '_blank', 'noopener,noreferrer');
+    reportAsk(aiLinks[0], 'enter');
   };
 
   const classes = (...names) => names.filter(Boolean).join(' ');
@@ -205,6 +227,10 @@ export default function MarkdownAskBar({
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => reportAsk(link, 'click')}
+              onAuxClick={(event) => {
+                if (event.button === 1) reportAsk(link, 'auxclick');
+              }}
             >
               {providerIcons && (
                 <span className="markdown-ask-bar__icon">

@@ -9,9 +9,17 @@ import { getMarkdownUrl } from '../../lib/markdown-path';
  * @param {boolean} supportDirectoryIndex - When true, trailing-slash URLs
  *   fetch intro.md (e.g., /foo/ -> /foo/intro.md). When false, the trailing
  *   slash is stripped (e.g., /foo/ -> /foo.md).
+ * @param {Object} [options]
+ * @param {(event: {success: boolean, error?: Error}) => void} [options.onCopy] -
+ *   Called when a copy attempt finishes. Pass a stable function (it is a
+ *   dependency of `copyMarkdown`).
  * @returns {Object} Hook state and actions
  */
-export default function useMarkdownCopy(docsPath = '/docs/', supportDirectoryIndex = false) {
+export default function useMarkdownCopy(
+  docsPath = '/docs/',
+  supportDirectoryIndex = false,
+  { onCopy } = {}
+) {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -62,14 +70,16 @@ export default function useMarkdownCopy(docsPath = '/docs/', supportDirectoryInd
 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      onCopy?.({ success: true });
     } catch (err) {
       setError(err);
       console.error('Failed to copy markdown:', err);
       setTimeout(() => setError(null), 4000);
+      onCopy?.({ success: false, error: err });
     } finally {
       setLoading(false);
     }
-  }, [markdownUrl, loading, copied, error]);
+  }, [markdownUrl, loading, copied, error, onCopy]);
 
   /**
    * Open markdown file in a new tab
